@@ -1,0 +1,8 @@
+{
+  "name": "Brain Master India",
+  "description": "A colorful 2D cartoon mobile puzzle game with 550 original brain-teaser levels across 11 chapters, special bonus puzzles, daily brain challenges, tricky touch interactions, coins, stars, and offline play.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

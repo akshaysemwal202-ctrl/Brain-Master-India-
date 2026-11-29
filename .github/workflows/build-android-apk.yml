@@ -1,0 +1,76 @@
+name: Build Brain Master India Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g., v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (required for Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies and build web game
+        run: |
+          npm install
+          npm run build
+
+      - name: Package Android project with Capacitor
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npx cap add android
+          npx cap sync android
+
+      - name: Copy official Brain Master India logo into Android launcher icons
+        run: |
+          LOGO="public/assets/aistudio/file_00000000314c8208b743b59bc4e06bbc_83425d87.png"
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android/app/src/main/res/$dir"
+            cp "$LOGO" "android/app/src/main/res/$dir/ic_launcher.png"
+            cp "$LOGO" "android/app/src/main/res/$dir/ic_launcher_round.png"
+            cp "$LOGO" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Build installable Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Brain-Master-India.apk
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Brain-Master-India-APK
+          path: Brain-Master-India.apk
+
+      - name: Publish GitHub Release with direct HTTPS APK download link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.version }}
+          name: Brain Master India ${{ github.event.inputs.version }}
+          files: Brain-Master-India.apk
+          body: |
+            Official Android APK build for **Brain Master India** (${{ github.event.inputs.version }}).
+
+            Copy the `Brain-Master-India.apk` asset URL below into `VITE_APK_DOWNLOAD_URL` or `public/downloads/apk-release.json` to connect your website's **DOWNLOAD GAME** button directly to this APK.
